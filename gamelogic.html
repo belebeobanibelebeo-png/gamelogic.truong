@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>CYBER ARENA - ADMIN VVIP EDITION</title>
+    <style>
+        :root { --neon-pink: #ff007f; --neon-blue: #00f2ff; --neon-green: #2ecc71; --yellow: #ffff00; }
+        body { margin: 0; background: #000; color: white; font-family: 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 5000; display: none; align-items: center; justify-content: center; flex-direction: column; }
+        
+        .main-menu { background: #1c1c24; padding: 30px; border-radius: 40px; display: flex; gap: 30px; align-items: center; width: 950px; border: 1px solid #333; position: relative; }
+        .leaderboard { position: absolute; left: 20px; top: 100px; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 20px; border: 1px solid #333; width: 220px; }
+
+        .btn { display: block; width: 100%; padding: 14px; margin: 8px 0; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        .btn-blue { background: var(--neon-blue); color: #000; }
+        .btn-pink { background: var(--neon-pink); color: #fff; }
+
+        .bot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 90%; }
+        .bot-item { background: #1c1c24; padding: 20px; border-radius: 20px; text-align: center; border: 2px solid #333; }
+        .unlocked { border-color: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); }
+
+        .q-timer-bar { width: 100%; height: 10px; background: #333; border-radius: 5px; margin: 10px 0; overflow: hidden; }
+        #q-progress { width: 100%; height: 100%; background: var(--neon-green); transition: linear; }
+        
+        .math-box { font-size: 80px; color: var(--neon-blue); font-weight: bold; margin: 10px; }
+        input { padding: 15px; border-radius: 10px; border: none; font-size: 24px; text-align: center; width: 250px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="overlay" style="display: flex;">
+        <div style="background: #1c1c24; padding: 40px; border-radius: 30px; border: 2px solid var(--neon-blue); text-align: center;">
+            <h1 style="color: var(--neon-blue);">CYBER LOGIN</h1>
+            <input type="text" id="reg-name" placeholder="Tên đăng ký..."><br>
+            <input type="password" id="reg-pass" placeholder="Mật khẩu..."><br>
+            <button class="btn btn-blue" onclick="handleLogin()">VÀO HỆ THỐNG / ĐĂNG KÝ</button>
+        </div>
+    </div>
+
+    <div id="main-ui" class="container" style="display: none;">
+        <div class="leaderboard">
+            <h3 style="color:var(--yellow)">🏆 TOP SPEEDRUN</h3>
+            <div id="top-list" style="font-size: 14px;"></div>
+        </div>
+        <div class="main-menu">
+            <div style="flex:1; text-align:center;">
+                <h1 style="color: var(--neon-blue); font-size: 40px;">CYBER ARENA</h1>
+                <button class="btn btn-blue" onclick="openBotTower()">🤖 ĐẤU VỚI BOT (LEO THÁP)</button>
+                <button class="btn btn-blue" style="background:#000; border:1px solid #444; color:#fff;" onclick="alert('Đã tổ chức giải đấu!')">🚀 TỔ CHỨC GIẢI ĐẤU (ADMIN)</button>
+                <button class="btn btn-pink" onclick="enterLobby(true, 0)">🎮 CHƠI THƯỜNG (10 CÂU)</button>
+            </div>
+            <div style="width:250px; text-align:center;">
+                <div style="width:100px; height:100px; border-radius:50%; border:4px solid var(--neon-green); margin:auto; overflow:hidden; cursor:pointer;" onclick="editAvatar()">
+                    <img id="user-img" src="https://files.catbox.moe/k3b05p.jpg" style="width:100%; height:100%; object-fit:cover;">
+                </div>
+                <h2 id="user-display-name">Admin</h2>
+                <button class="btn btn-blue" style="font-size:10px; padding:5px;" onclick="editName()">SỬA TÀI KHOẢN</button>
+                <button class="btn btn-pink" style="font-size:10px; background:#000; margin-top:5px;" onclick="logout()">ĐĂNG XUẤT</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bot-ui" class="overlay">
+        <h1 style="color: var(--neon-blue);">THỬ THÁCH LEO THÁP</h1>
+        <div class="bot-grid" id="bot-list"></div>
+        <button class="btn btn-pink" style="width:200px; margin-top:20px;" onclick="document.getElementById('bot-ui').style.display='none'">VỀ MENU</button>
+    </div>
+
+    <div id="lobby-ui" class="overlay">
+        <h1 style="color: var(--neon-green);">ĐANG CHỜ NGƯỜI CHƠI...</h1>
+        <div id="lobby-timer" style="font-size: 80px; color: var(--yellow);">03:00</div>
+        <button class="btn btn-blue" style="width:200px;" onclick="startMatch()">BẮT ĐẦU NGAY</button>
+    </div>
+
+    <div id="game-ui" class="overlay">
+        <div style="display:flex; justify-content:space-between; width:80%; margin-bottom:20px;">
+            <div id="total-timer" style="font-size:30px; color:var(--neon-pink)">TỔNG: 05:00</div>
+            <div id="q-time-text" style="font-size:30px; color:var(--yellow)">CÂU: 10s</div>
+        </div>
+        <div class="q-timer-bar"><div id="q-progress"></div></div>
+        <div id="math-display" class="math-box"></div>
+        <input type="number" id="game-ans" placeholder="Gõ đáp án...">
+        <p style="font-size:20px;">Câu: <span id="q-count">1</span>/10 | Đúng: <span id="score-count">0</span></p>
+    </div>
+
+    <script>
+        let currentUnlocked = 1, mainTimer, qTimer, score = 0, currentQ = 0, correctAns, activeBot;
+        const bots = [
+            {n: "nguyễn huyền trang 01", s: 30}, {n: "trọng cao ngọc anh", s: 25}, 
+            {n: "vinh việc nhà", s: 20}, {n: "lê long", s: 15}, {n: "trưởng admin", s: 10}
+        ];
+
+        // LOGIC ĐĂNG NHẬP / ĐĂNG KÝ ADMIN
+        function handleLogin() {
+            const name = document.getElementById('reg-name').value;
+            const pass = document.getElementById('reg-pass').value;
+            
+            if (name === "trưởng đẹp zai" && pass === "17122012") {
+                localStorage.setItem('isAdmin', 'true');
+                localStorage.setItem('user', name);
+                init();
+            } else if (name && pass) {
+                localStorage.setItem('isAdmin', 'false');
+                localStorage.setItem('user', name);
+                init();
+            } else { alert("Nhập đủ thông tin đại ca ơi!"); }
+        }
+
+        function init() {
+            const user = localStorage.getItem('user');
+            if(user) {
+                document.getElementById('login-page').style.display = 'none';
+                document.getElementById('main-ui').style.display = 'block';
+                document.getElementById('user-display-name').innerText = user;
+                if(localStorage.getItem('avatar')) document.getElementById('user-img').src = localStorage.getItem('avatar');
+                updateLeaderboard();
+            }
+        }
+
+        function enterLobby(isNormal, botIdx) {
+            // THÔNG BÁO CHO ADMIN KHI VÀO CHƠI THƯỜNG
+            if (isNormal && localStorage.getItem('isAdmin') === 'true') {
+                alert("Chào mừng đại ca admin trưởng đẹp zai đến với Trận đấu bình thường!");
+            }
+            activeBot = isNormal ? {s: 15} : bots[botIdx];
+            document.getElementById('bot-ui').style.display = 'none';
+            document.getElementById('lobby-ui').style.display = 'flex';
+            startMainTimer(180, 'lobby-timer', startMatch); // 3 Phút chờ
+        }
+
+        function startMatch() {
+            document.getElementById('lobby-ui').style.display = 'none';
+            document.getElementById('game-ui').style.display = 'flex';
+            score = 0; currentQ = 1;
+            startMainTimer(300, 'total-timer', endMatch); // 5 Phút chơi
+            nextQ();
+        }
+
+        function nextQ() {
+            if(currentQ > 10) { endMatch(); return; }
+            document.getElementById('q-count').innerText = currentQ;
+            document.getElementById('score-count').innerText = score;
+            let n1 = Math.floor(Math.random()*500), n2 = Math.floor(Math.random()*500);
+            correctAns = n1 + n2;
+            document.getElementById('math-display').innerText = `${n1} + ${n2}`;
+            document.getElementById('game-ans').value = ""; document.getElementById('game-ans').focus();
+            startQTimer(activeBot.s);
+        }
+
+        function startQTimer(seconds) {
+            clearInterval(qTimer);
+            let timeleft = seconds;
+            qTimer = setInterval(() => {
+                timeleft -= 0.1;
+                document.getElementById('q-progress').style.width = (timeleft/seconds)*100 + "%";
+                document.getElementById('q-time-text').innerText = `CÂU: ${Math.ceil(timeleft)}s`;
+                if(timeleft <= 0) { clearInterval(qTimer); currentQ++; nextQ(); }
+            }, 100);
+        }
+
+        document.getElementById('game-ans').onkeyup = (e) => {
+            if(e.key === "Enter") {
+                if(parseInt(e.target.value) === correctAns) score++;
+                currentQ++; nextQ();
+            }
+        };
+
+        function startMainTimer(sec, id, callback) {
+            clearInterval(mainTimer);
+            let t = sec;
+            mainTimer = setInterval(() => {
+                let m = Math.floor(t/60), s = t%60;
+                document.getElementById(id).innerText = `${m<10?'0':''}${m}:${s<10?'0':''}${s}`;
+                if(--t < 0) { clearInterval(mainTimer); callback(); }
+            }, 1000);
+        }
+
+        function endMatch() {
+            clearInterval(mainTimer); clearInterval(qTimer);
+            alert(`Kết thúc! Đúng ${score}/10 câu.`);
+            let records = JSON.parse(localStorage.getItem('records') || "[]");
+            records.push({name: localStorage.getItem('user'), score: score});
+            records.sort((a,b) => b.score - a.score);
+            localStorage.setItem('records', JSON.stringify(records.slice(0, 5)));
+            location.reload();
+        }
+
+        function openBotTower() {
+            document.getElementById('bot-ui').style.display = 'flex';
+            const list = document.getElementById('bot-list');
+            list.innerHTML = "";
+            bots.forEach((b, i) => {
+                const id = i + 1;
+                const locked = id > currentUnlocked;
+                list.innerHTML += `<div class="bot-item ${locked?'':'unlocked'}">
+                    <h3>${b.n}</h3><p>Tầng ${id} - ${b.s}s/câu</p>
+                    <button class="btn btn-blue" ${locked?'disabled':''} onclick="enterLobby(false, ${i})">${locked?'🔒':'CHIẾN'}</button>
+                </div>`;
+            });
+        }
+
+        function updateLeaderboard() {
+            let records = JSON.parse(localStorage.getItem('records') || "[]");
+            document.getElementById('top-list').innerHTML = records.map((r,i) => `<div>${i+1}. ${r.name}: ${r.score}/10</div>`).join("") || "Chưa có kỷ lục";
+        }
+        function editName() { let n = prompt("Tên Admin mới:", localStorage.getItem('user')); if(n) { localStorage.setItem('user', n); init(); } }
+        function editAvatar() { let a = prompt("Dán link ảnh đại diện mới:"); if(a) { localStorage.setItem('avatar', a); init(); } }
+        function logout() { localStorage.clear(); location.reload(); }
+        window.onload = init;
+    </script>
+</body>
+</html>
